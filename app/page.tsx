@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import CityInput from "./city-input";
 import { makeQuote, localToday, whatsApp } from "./quote";
 
 const copy = {
@@ -45,8 +46,8 @@ export default function Home() {
       <form id="quote" className="p-form" onSubmit={send}>
         <h2>{t.form}</h2>
         <div className="p-fields">
-          <label>{t.from}<input value={from} placeholder="Душанбе" maxLength={64} onChange={e=>setFrom(e.target.value)} required /></label>
-          <label>{t.to}<input value={to} placeholder={lang==="tj"?"Қазон":"Казань"} maxLength={64} onChange={e=>setTo(e.target.value)} required /></label>
+          <CityInput label={t.from} value={from} placeholder="Душанбе" lang={lang} onChange={setFrom} />
+          <CityInput label={t.to} value={to} placeholder={lang==="tj"?"Қазон":"Казань"} lang={lang} onChange={setTo} />
           <label>{t.date}<input type="date" value={date} min={today||undefined} onChange={e=>{setDate(e.target.value); if(back && back<e.target.value)setBack("");}} required /></label>
           <label>{t.back}<input type="date" value={back} min={date||today||undefined} onChange={e=>setBack(e.target.value)} /></label>
           <label>{t.count}<input type="number" min="1" max="20" value={people} onChange={e=>setPeople(e.target.value)} required /></label>
