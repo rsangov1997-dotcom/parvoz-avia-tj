@@ -1,73 +1,69 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { makeQuote, localToday, whatsApp } from "./quote";
 
-const offers = [
-  { city: "Стамбул", country: "Турция", code: "IST", price: "найти билеты", color: "sunset" },
-  { city: "Дубай", country: "ОАЭ", code: "DXB", price: "найти билеты", color: "desert" },
-  { city: "Алматы", country: "Казахстан", code: "ALA", price: "найти билеты", color: "mountain" },
-];
+const copy = {
+ tj: { nav:"Дархости чипта", faq:"Саволҳо", kicker:"АВИАКАССА • ТОҶИКИСТОН", headline:"Чипта барои санаи сафар", intro:"Масир ва санаро нависед. Мо парвозҳо, нарх ва бағоҷро месанҷем ва дар WhatsApp ҷавоб медиҳем.", form:"Дархости чипта", directions:"Масирҳои маъмул", dirHint:"Масирро интихоб кунед, то дархостро пур кунед.", from:"Аз куҷо", to:"Ба куҷо", date:"Санаи парвоз", back:"Бозгашт (ихтиёрӣ)", count:"Мусофирон", bags:"Бағоҷ", bagOptions:["Ҳоло намедонам","Танҳо бағоҷи дастӣ","Бағоҷи супурданӣ лозим"], open:"Кушодан дар WhatsApp", hint:"Паём омода мешавад. Барои фиристодан дар WhatsApp «Ирсол»-ро пахш кунед.", bad:"Шаҳрҳо, санаи парвоз ва санаи бозгаштро санҷед.", step:"Чӣ тавр кор мекунад?", questions:[["Нархро чӣ тавр мефаҳмам?","Масир, сана ва шумораи мусофиронро фиристед. Мо нархи ҷорӣ ва ҷойҳои дастрасро месанҷем."],["Бағоҷ ба нарх дохил аст?","Ин аз ширкати ҳавопаймоӣ ва тариф вобаста аст. Мо пеш аз харид шартҳоро мефаҳмонем."],["Ин фармоиши тасдиқшуда аст?","Не. Ин дархост барои ҷустуҷӯи чипта аст. Нарх ва ҷойро пеш аз харид тасдиқ мекунем."]]},
+ ru: { nav:"Заявка на билет", faq:"Вопросы", kicker:"АВИАКАССА • ТАДЖИКИСТАН", headline:"Авиабилет на вашу дату", intro:"Укажите маршрут и дату. Мы проверим рейсы, цену и багаж и ответим в WhatsApp.", form:"Заявка на подбор билета", directions:"Популярные направления", dirHint:"Выберите маршрут, чтобы заполнить заявку.", from:"Откуда", to:"Куда", date:"Дата вылета", back:"Обратно (необязательно)", count:"Пассажиры", bags:"Багаж", bagOptions:["Пока не знаю","Только ручная кладь","Нужен сдаваемый багаж"], open:"Открыть в WhatsApp", hint:"Откроется готовый текст. Чтобы отправить заявку, нажмите «Отправить» в WhatsApp.", bad:"Проверьте города, дату вылета и дату возвращения.", step:"Как это работает?", questions:[["Как узнать цену?","Пришлите маршрут, дату и число пассажиров. Мы проверим актуальную цену и наличие мест."],["Багаж входит в цену?","Это зависит от авиакомпании и тарифа. Подскажем условия до покупки."],["Это подтверждённая бронь?","Нет. Это запрос на подбор билета. Цену и наличие мест подтвердим до покупки."]]}
+};
+const routes = [{from:"Душанбе",to:"Москва",code:"DYU / MOW",tj:["Душанбе","Москва"]},{from:"Бохтар",to:"Казань",code:"KQT / KZN",tj:["Бохтар","Қазон"]},{from:"Душанбе",to:"Казань",code:"DYU / KZN",tj:["Душанбе","Қазон"]}];
 
 export default function Home() {
-  const [from, setFrom] = useState("Душанбе");
-  const [to, setTo] = useState("Уфа");
-  const [departure, setDeparture] = useState("");
-  const [returnDate, setReturnDate] = useState("");
-  const [passengers, setPassengers] = useState("1");
+  const [lang,setLang] = useState<"tj"|"ru">("tj");
+  const [from,setFrom] = useState("");
+  const [to,setTo] = useState("");
+  const [date,setDate] = useState("");
+  const [back,setBack] = useState("");
+  const [people,setPeople] = useState("1");
+  const [bags,setBags] = useState("0");
+  const [today,setToday] = useState("");
+  const [bad,setBad] = useState(false);
+  const t = copy[lang];
 
-  function sendRequest(event: FormEvent) {
-    event.preventDefault();
-    const message = `Здравствуйте! Хочу заказать авиабилет.\nМаршрут: ${from} → ${to}\nДата вылета: ${departure || "уточнить"}\nОбратно: ${returnDate || "не нужно"}\nПассажиры: ${passengers}`;
-    window.open(`https://wa.me/992935551997?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+  useEffect(() => { document.documentElement.lang = lang === "tj" ? "tg" : "ru"; }, [lang]);
+  useEffect(() => { setToday(localToday()); }, []);
+  function send(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const u = makeQuote({from,to,date,back,people,bags,today:localToday(),source:new URLSearchParams(window.location.search).get("utm_source")});
+    setBad(!u);
+    if (u) window.location.assign(u);
   }
-
-  return (
-    <main>
-      <section className="hero">
-        <nav className="nav wrap" aria-label="Главная навигация">
-          <a className="brand" href="#"><span className="brand-mark">P</span><span className="brand-name">PARVOZ</span></a>
-          <div className="nav-links"><a href="#search">Поиск билетов</a><a href="#offers">Направления</a><a href="#help">Помощь</a></div>
-          <span className="language">RU</span>
-        </nav>
-
-        <div className="hero-content wrap">
-          <div className="eyebrow">ПОИСК РЕАЛЬНЫХ АВИАБИЛЕТОВ</div>
-          <h1>Летите туда,<br />где вас <em>ждут</em></h1>
-          <p className="hero-copy">Выберите направление и даты. Заявка сразу поступит нашему менеджеру в WhatsApp.</p>
-
-          <form className="partner-search request-form" id="search" aria-label="Заявка на авиабилет" onSubmit={sendRequest}>
-            <div className="partner-search-title"><b>Оставьте заявку на авиабилет</b><span>Ответим в WhatsApp</span></div>
-            <div className="request-fields">
-              <label><span>ОТКУДА</span><input value={from} onChange={e => setFrom(e.target.value)} required /></label>
-              <label><span>КУДА</span><input value={to} onChange={e => setTo(e.target.value)} required /></label>
-              <label><span>ТУДА</span><input type="date" value={departure} onChange={e => setDeparture(e.target.value)} required /></label>
-              <label><span>ОБРАТНО</span><input type="date" value={returnDate} onChange={e => setReturnDate(e.target.value)} /></label>
-              <label><span>ПАССАЖИРЫ</span><select value={passengers} onChange={e => setPassengers(e.target.value)}><option value="1">1 пассажир</option><option value="2">2 пассажира</option><option value="3">3 пассажира</option><option value="4">4 пассажира</option></select></label>
-              <button type="submit">Отправить в WhatsApp ↗</button>
-            </div>
-            <div className="messenger-choice"><span>Или напишите нам:</span><a href="https://wa.me/992935551997" target="_blank" rel="noreferrer">WhatsApp</a><a href="tg://resolve?phone=992935551997">Telegram</a></div>
-          </form>
-          <div className="trust"><span>✓ Заявка напрямую менеджеру</span><span>◷ Ответим быстро</span><span>◇ Поможем подобрать билет</span></div>
+  return <main className="parvoz">
+    <header className="p-header p-wrap">
+      <a href="#" className="p-brand" aria-label="Parvoz Avia"><span aria-hidden="true">✈</span><b>PARVOZ <abbr>AVIA</abbr></b></a>
+      <nav aria-label={lang === "tj" ? "Меню" : "Меню"}><a href="#quote">{t.nav}</a><a href="#help">{t.faq}</a></nav>
+      <div className="p-langs"><button type="button" lang="tg" aria-pressed={lang==="tj"} onClick={()=>setLang("tj")}>TJ</button><button type="button" lang="ru" aria-pressed={lang==="ru"} onClick={()=>setLang("ru")}>RU</button></div>
+    </header>
+    <section className="p-hero p-wrap">
+      <div className="p-intro">
+        <div className="p-kicker">{t.kicker}</div>
+        <h1>{t.headline}<span>.</span></h1><p>{t.intro}</p>
+        <svg className="p-flight" aria-hidden="true" viewBox="0 0 430 115"><path d="M5 100 C110 115 106 24 216 63 S348 107 417 10" fill="none" stroke="currentColor" strokeDasharray="5 8"/><circle cx="5" cy="100" r="4" fill="currentColor"/><circle cx="417" cy="10" r="4" fill="currentColor"/></svg>
+        <div className="p-geo">TAJIKISTAN <b>↔</b> RUSSIA</div>
+      </div>
+      <form id="quote" className="p-form" onSubmit={send}>
+        <h2>{t.form}</h2>
+        <div className="p-fields">
+          <label>{t.from}<input value={from} placeholder="Душанбе" maxLength={64} onChange={e=>setFrom(e.target.value)} required /></label>
+          <label>{t.to}<input value={to} placeholder={lang==="tj"?"Қазон":"Казань"} maxLength={64} onChange={e=>setTo(e.target.value)} required /></label>
+          <label>{t.date}<input type="date" value={date} min={today||undefined} onChange={e=>{setDate(e.target.value); if(back && back<e.target.value)setBack("");}} required /></label>
+          <label>{t.back}<input type="date" value={back} min={date||today||undefined} onChange={e=>setBack(e.target.value)} /></label>
+          <label>{t.count}<input type="number" min="1" max="20" value={people} onChange={e=>setPeople(e.target.value)} required /></label>
+          <label>{t.bags}<select value={bags} onChange={e=>setBags(e.target.value)}>{t.bagOptions.map((x,i)=><option key={x} value={i}>{x}</option>)}</select></label>
         </div>
-      </section>
-
-      <section className="offers wrap" id="offers">
-        <div className="section-heading"><div><span className="kicker">ПОПУЛЯРНЫЕ НАПРАВЛЕНИЯ</span><h2>Куда полетим?</h2></div><p>Начните поиск в форме выше<br />и сравните доступные рейсы</p></div>
-        <div className="offer-grid">{offers.map((offer, i) => <a className={`offer ${offer.color}`} key={offer.city} href="#search">
-          <span className="offer-number">0{i + 1}</span><span className="offer-code">{offer.code}</span><span className="offer-art" aria-hidden="true" />
-          <span className="offer-info"><span><strong>{offer.city}</strong><small>{offer.country}</small></span><b>{offer.price}</b></span>
-        </a>)}</div>
-      </section>
-
-      <section className="benefits" id="benefits"><div className="wrap benefit-grid">
-        <div><span className="kicker light">ПОЧЕМУ PARVOZ</span><h2>Просто найти.<br />Легко улететь.</h2></div>
-        <div className="benefit"><span>01</span><h3>Персональный подбор</h3><p>Менеджер проверит доступные рейсы и предложит подходящие варианты.</p></div>
-        <div className="benefit"><span>02</span><h3>Удобное сравнение</h3><p>Сравните время вылета, пересадки и стоимость перед переходом к покупке.</p></div>
-        <div className="benefit"><span>03</span><h3>Мы рядом</h3><p>Если нужна помощь с поиском, напишите нам в WhatsApp или Telegram.</p></div>
-      </div></section>
-
-      <footer className="wrap" id="help"><a className="brand dark" href="#"><span className="brand-mark">P</span><span className="brand-name">PARVOZ</span></a><p>Ваш короткий путь к новым местам.</p><div className="contact-links"><a href="tel:+992935551997">☎ +992 935 55 19 97</a><a className="whatsapp" href="https://wa.me/992935551997" target="_blank" rel="noreferrer">WhatsApp</a><a className="telegram" href="tg://resolve?phone=992935551997">Telegram</a><span>© 2026 Parvoz</span></div></footer>
-    </main>
-  );
+        {bad&&<p role="alert" className="p-error">{t.bad}</p>}
+        <button className="p-submit" type="submit">{t.open} <span aria-hidden="true">↗</span></button>
+        <p className="p-hint">{t.hint}</p>
+      </form>
+    </section>
+    <section className="p-wrap p-routes">
+      <div className="p-section-head"><h2>{t.directions}</h2><p>{t.dirHint}</p></div>
+      <div className="p-grid">{routes.map(r=><a href="#quote" key={r.code} onClick={()=>{setFrom(lang==="tj"?r.tj[0]:r.from);setTo(lang==="tj"?r.tj[1]:r.to);setBad(false);}}>
+        <span>{r.code}</span><strong>{lang==="tj"?r.tj[0]:r.from} → {lang==="tj"?r.tj[1]:r.to}</strong><b aria-hidden="true">↗</b>
+      </a>)}</div>
+    </section>
+    <section id="help" className="p-wrap p-faq"><h2>{t.step}</h2><div>{t.questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
+    <footer className="p-wrap p-footer"><strong>PARVOZ AVIA</strong><div><a href={whatsApp}>WhatsApp</a><a href="https://www.instagram.com/parvoz_avia01/">Instagram</a></div></footer>
+  </main>;
 }
-
