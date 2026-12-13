@@ -8,6 +8,11 @@ const copy = {
  tj: { nav:"Дархости чипта", faq:"Саволҳо", kicker:"АВИАКАССА • ТОҶИКИСТОН", headline:"Чипта барои санаи сафар", intro:"Масир ва санаро нависед. Мо парвозҳо, нарх ва бағоҷро месанҷем ва дар WhatsApp ҷавоб медиҳем.", form:"Дархости чипта", directions:"Масирҳои маъмул", dirHint:"Масирро интихоб кунед, то дархостро пур кунед.", from:"Аз куҷо", to:"Ба куҷо", date:"Санаи парвоз", back:"Бозгашт (ихтиёрӣ)", count:"Мусофирон", bags:"Бағоҷ", bagOptions:["Ҳоло намедонам","Танҳо бағоҷи дастӣ","Бағоҷи супурданӣ лозим"], open:"Кушодан дар WhatsApp", hint:"Паём омода мешавад. Барои фиристодан дар WhatsApp «Ирсол»-ро пахш кунед.", bad:"Шаҳрҳо, санаи парвоз ва санаи бозгаштро санҷед.", step:"Чӣ тавр кор мекунад?", questions:[["Нархро чӣ тавр мефаҳмам?","Масир, сана ва шумораи мусофиронро фиристед. Мо нархи ҷорӣ ва ҷойҳои дастрасро месанҷем."],["Бағоҷ ба нарх дохил аст?","Ин аз ширкати ҳавопаймоӣ ва тариф вобаста аст. Мо пеш аз харид шартҳоро мефаҳмонем."],["Ин фармоиши тасдиқшуда аст?","Не. Ин дархост барои ҷустуҷӯи чипта аст. Нарх ва ҷойро пеш аз харид тасдиқ мекунем."]]},
  ru: { nav:"Заявка на билет", faq:"Вопросы", kicker:"АВИАКАССА • ТАДЖИКИСТАН", headline:"Авиабилет на вашу дату", intro:"Укажите маршрут и дату. Мы проверим рейсы, цену и багаж и ответим в WhatsApp.", form:"Заявка на подбор билета", directions:"Популярные направления", dirHint:"Выберите маршрут, чтобы заполнить заявку.", from:"Откуда", to:"Куда", date:"Дата вылета", back:"Обратно (необязательно)", count:"Пассажиры", bags:"Багаж", bagOptions:["Пока не знаю","Только ручная кладь","Нужен сдаваемый багаж"], open:"Открыть в WhatsApp", hint:"Откроется готовый текст. Чтобы отправить заявку, нажмите «Отправить» в WhatsApp.", bad:"Проверьте города, дату вылета и дату возвращения.", step:"Как это работает?", questions:[["Как узнать цену?","Пришлите маршрут, дату и число пассажиров. Мы проверим актуальную цену и наличие мест."],["Багаж входит в цену?","Это зависит от авиакомпании и тарифа. Подскажем условия до покупки."],["Это подтверждённая бронь?","Нет. Это запрос на подбор билета. Цену и наличие мест подтвердим до покупки."]]}
 };
+const leadFormUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdTqzQE3-ap2hNV9H6SelFMzh_qWmwrp2VeRNxjew2oJPgt3A/viewform";
+const leadCopy = {
+  tj: { link: "Бе WhatsApp дархост фиристед", heading: "Дархост дар сайт", detail: "Масир, сана ва рақами тамос ё Telegram-ро нависед. Ҳуҷҷат ё маълумоти корт лозим нест.", external: "Кушодани варақа дар равзанаи ҷудогона", close: "Пӯшидани варақа" },
+  ru: { link: "Оставить заявку без WhatsApp", heading: "Заявка на сайте", detail: "Укажите маршрут, дату и телефон или Telegram для ответа. Документы и данные карты не нужны.", external: "Открыть форму в отдельной вкладке", close: "Свернуть форму" },
+};
 const routes = [{from:"Душанбе",to:"Москва",code:"DYU / MOW",tj:["Душанбе","Москва"]},{from:"Бохтар",to:"Казань",code:"KQT / KZN",tj:["Бохтар","Қазон"]},{from:"Душанбе",to:"Казань",code:"DYU / KZN",tj:["Душанбе","Қазон"]}];
 
 export default function Home() {
@@ -20,7 +25,9 @@ export default function Home() {
   const [bags,setBags] = useState("0");
   const [today,setToday] = useState("");
   const [bad,setBad] = useState(false);
+  const [leadOpen,setLeadOpen] = useState(false);
   const t = copy[lang];
+  const lead = leadCopy[lang];
 
   useEffect(() => { document.documentElement.lang = lang === "tj" ? "tg" : "ru"; }, [lang]);
   useEffect(() => { setToday(localToday()); }, []);
@@ -56,7 +63,19 @@ export default function Home() {
         {bad&&<p role="alert" className="p-error">{t.bad}</p>}
         <button className="p-submit" type="submit">{t.open} <span aria-hidden="true">↗</span></button>
         <p className="p-hint">{t.hint}</p>
+        <a href="#lead-request" onClick={()=>setLeadOpen(true)} style={{display:"inline-block",marginTop:8,textDecoration:"underline"}}>{lead.link} <span aria-hidden="true">↘</span></a>
       </form>
+    </section>
+    <section id="lead-request" className="p-wrap p-routes" aria-labelledby="lead-title">
+      <div className="p-form">
+        <h2 id="lead-title">{lead.heading}</h2>
+        <p className="p-hint">{lead.detail}</p>
+        <button className="p-submit" type="button" aria-expanded={leadOpen} aria-controls="lead-fields" onClick={()=>setLeadOpen(!leadOpen)}>{leadOpen ? lead.close : lead.link}</button>
+        <div id="lead-fields" hidden={!leadOpen}>
+          {leadOpen && <iframe title={lead.heading} src={leadFormUrl+"?embedded=true"} loading="lazy" referrerPolicy="no-referrer" style={{display:"block",width:"100%",height:"min(75vh, 760px)",minHeight:470,border:0,borderRadius:12,marginTop:12}} />}
+          <p className="p-hint"><a href={leadFormUrl} target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>{lead.external} <span aria-hidden="true">↗</span></a></p>
+        </div>
+      </div>
     </section>
     <section className="p-wrap p-routes">
       <div className="p-section-head"><h2>{t.directions}</h2><p>{t.dirHint}</p></div>
